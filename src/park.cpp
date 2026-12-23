@@ -23,7 +23,10 @@ static_assert(sizeof(std::atomic<uint32_t>) == sizeof(uint32_t) &&
               "Parking requires std::atomic<uint32_t> to be lock-free and "
               "bit-compatible with uint32_t");
 
-#if defined(_WIN32)
+#if defined(__EMSCRIPTEN__)
+#  include <emscripten/threading_primitives.h>
+#  include <limits>
+#elif defined(_WIN32)
 #  include <windows.h>
 #  include <synchapi.h>
 #elif defined(__linux__)
@@ -71,6 +74,8 @@ static void atomic_wait_u32(std::atomic<uint32_t> *addr, uint32_t expected) {
     WaitOnAddress(addr, &expected, sizeof(expected), INFINITE);
 #elif defined(__APPLE__)
     os_sync_wait_on_address_p(addr, (uint64_t) expected, sizeof(uint32_t), 0);
+#elif defined(__EMSCRIPTEN__)
+    emscripten_futex_wait(addr, expected, std::numeric_limits<double>::infinity());
 #else
 #  error "Parking: no wait-on-address primitive available for this platform"
 #endif
@@ -94,6 +99,8 @@ static void atomic_wake_n_u32(std::atomic<uint32_t> *addr, uint32_t count) {
 
     for (uint32_t i = 0; i < count; ++i)
         os_sync_wake_by_address_any_p(addr, sizeof(uint32_t), 0);
+#elif defined(__EMSCRIPTEN__)
+    emscripten_futex_wake(addr, (int) count);
 #else
 #  error "Parking: no wait-on-address primitive available for this platform"
 #endif
@@ -106,6 +113,8 @@ static void atomic_wake_all_u32(std::atomic<uint32_t> *addr) {
     WakeByAddressAll(addr);
 #elif defined(__APPLE__)
     os_sync_wake_by_address_all_p(addr, sizeof(uint32_t), 0);
+#elif defined(__EMSCRIPTEN__)
+    emscripten_futex_wake(addr, INT_MAX);
 #else
 #  error "Parking: no wait-on-address primitive available for this platform"
 #endif

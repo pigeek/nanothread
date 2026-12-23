@@ -537,7 +537,7 @@ void Worker::run() {
         wchar_t buf[16];
         _snwprintf(buf, sizeof(buf) / sizeof(wchar_t), L"nt [%u]", id);
         SetThreadDescription(GetCurrentThread(), buf);
-    #else
+    #elif !defined(__EMSCRIPTEN__)
         char buf[16];
         snprintf(buf, sizeof(buf), "nt [%u]", id);
         #if defined(__APPLE__)

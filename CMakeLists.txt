@@ -21,7 +21,13 @@ endif()
 #  Optional features available to users
 # ----------------------------------------------------------
 
-option(NANOTHREAD_STATIC "Build as static library?" OFF)
+if (EMSCRIPTEN)
+  set(NANOTHREAD_STATIC_DEFAULT ON)
+else()
+  set(NANOTHREAD_STATIC_DEFAULT OFF)
+endif()
+
+option(NANOTHREAD_STATIC "Build as static library?" ${NANOTHREAD_STATIC_DEFAULT})
 option(NANOTHREAD_ENABLE_TESTS "Build test suite?" OFF)
 
 # Trace logging is noisy and meant for debugging nanothread itself, so only
